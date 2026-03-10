@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pi IP Camera Feed</title>
+  <style>
+    :root {
+      --bg1: #0b132b;
+      --bg2: #1c2541;
+      --card: #f4f7fb;
+      --text: #0d1b2a;
+      --accent: #00a8e8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      background: radial-gradient(circle at top right, #3a506b 0%, var(--bg1) 40%, var(--bg2) 100%);
+      color: #eef2f8;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+
+    .panel {
+      width: min(980px, 100%);
+      background: rgba(8, 16, 32, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      backdrop-filter: blur(4px);
+      animation: fade-in 450ms ease;
+    }
+
+    .panel-header {
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: #001a25;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.75rem;
+    }
+
+    .feed-wrap {
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .footer {
+      padding: 0.7rem 1rem 1rem;
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <header class="panel-header">
+      <h1 class="title">Raspberry Pi Camera Monitor</h1>
+      <span class="badge">LIVE</span>
+    </header>
+    <section class="feed-wrap">
+      <img src="/video_feed" alt="IP Camera Stream" />
+    </section>
+    <footer class="footer">
+      Stream source is configured with <code>CAMERA_URL</code>.
+    </footer>
+  </main>
+</body>
+</html>
