@@ -1,12 +1,29 @@
 # Raspberry Pi IP Camera Stream (FastAPI)
 
-This web app runs on a Raspberry Pi and serves a live multi-camera dashboard at:
+This project provides a multi-camera dashboard for cheap PoE IP cameras (including Jovision OEM/rebrands) on a local Raspberry Pi network.
 
-- `/` for the 4-camera web page
-- `/video_feed` for backward-compatible single-feed (camera 1)
-- `/video_feed/{camera_id}` for per-camera MJPEG feeds (example: `/video_feed/cam2`)
-- `/cameras` for camera discovery and stream status JSON
-- `/health` for a simple status check
+Primary endpoints:
+
+- `/`: 4-slot camera dashboard
+- `/video_feed`: backward-compatible single feed (camera 1)
+- `/video_feed/{camera_id}`: per-camera MJPEG feed (example: `/video_feed/cam2`)
+- `/cameras`: discovery + per-slot status JSON (including network link readiness)
+- `/health`: service health + connected camera summary
+
+## Project Layout
+
+The app is now split into focused modules (each <= 100 lines):
+
+- `app/main.py`: FastAPI entrypoint and app wiring
+- `app/lifecycle.py`: startup/shutdown hooks
+- `app/routes.py`: HTTP route handlers
+- `app/state.py`: in-memory camera state and dashboard slot shaping
+- `app/discovery.py`: camera discovery and URL candidate generation
+- `app/netutils.py`: low-level network helpers
+- `app/config.py`: environment parsing and defaults
+- `app/stream_capture.py`: capture-open attempt logic
+- `app/stream_worker.py`: per-camera background worker
+- `app/streams.py`: MJPEG frame generator facade
 
 ## 1. Activate your existing virtual environment
 
@@ -30,15 +47,15 @@ sudo apt install -y python3-opencv
 pip install fastapi "uvicorn[standard]" python-dotenv jinja2
 ```
 
-## 3. Configure camera URL
+## 3. Configure `.env`
 
 ```bash
 cp .env.example .env
 ```
 
-Then edit `.env` and set `CAMERA_URL` to your camera stream.
+Then edit `.env`.
 
-For your Jovision-style camera setup, use this proven single-camera config first:
+For your Jovision-style setup, this is a proven baseline:
 
 ```env
 CAMERA_URL=rtsp://192.168.1.127:8554/profile1
@@ -63,6 +80,12 @@ CAMERA_SCAN_SUBNET=1
 CAMERA_MAC_PREFIXES=e0:62:90
 CAMERA_PASSWORD_CANDIDATES=admin,123456
 ```
+
+Useful optional controls:
+
+- `CAMERA_INTERFACE=eth0`: interface used for link readiness checks
+- `CAMERA_RETRY_DELAY_SEC=4.0`: reconnect delay when a stream endpoint is unreachable
+- `CAMERA_FALLBACKS_ENABLED=1`: when `0`, only uses explicit `CAMERA_URL` matches
 
 Common direct-ethernet camera setups use static IPs. If needed, assign a static IP to the Pi NIC and camera so they are on the same subnet.
 
@@ -89,6 +112,24 @@ Tests included:
 
 - `tests/test_camera_feed.py::test_camera_tcp_port_reachable`
 - `tests/test_camera_feed.py::test_camera_produces_frames`
+
+## How Discovery Works
+
+At startup, the app:
+
+1. Reads known candidate hosts (`CAMERA_KNOWN_HOSTS`) on `CAMERA_SUBNET`.
+2. Optionally scans the subnet for open RTSP port (`CAMERA_SCAN_SUBNET=1`).
+3. Scores hosts by open-port results, known static suffixes (`.5`, `.16`, `.127`), and MAC prefix matches (`e0:62:90`).
+4. Builds RTSP URL candidates per host using known stream paths and password candidates.
+5. Starts one background capture worker per selected camera slot.
+
+Each worker keeps only the latest frame in memory and reconnects automatically.
+
+## Diagnostics
+
+- Check `/cameras` first when streams are offline.
+- If network shows `link_ready: false`, fix cabling/power/switch link first.
+- If a camera slot shows `RTSP endpoint unreachable`, verify subnet, camera IP, and RTSP port/path.
 
 ## Notes
 
