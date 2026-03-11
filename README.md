@@ -1,9 +1,11 @@
 # Raspberry Pi IP Camera Stream (FastAPI)
 
-This web app runs on a Raspberry Pi and serves a live stream from an IP camera at:
+This web app runs on a Raspberry Pi and serves a live multi-camera dashboard at:
 
-- `/` for the web page
-- `/video_feed` for the MJPEG stream endpoint
+- `/` for the 4-camera web page
+- `/video_feed` for backward-compatible single-feed (camera 1)
+- `/video_feed/{camera_id}` for per-camera MJPEG feeds (example: `/video_feed/cam2`)
+- `/cameras` for camera discovery and stream status JSON
 - `/health` for a simple status check
 
 ## 1. Activate your existing virtual environment
@@ -36,6 +38,32 @@ cp .env.example .env
 
 Then edit `.env` and set `CAMERA_URL` to your camera stream.
 
+For your Jovision-style camera setup, use this proven single-camera config first:
+
+```env
+CAMERA_URL=rtsp://192.168.1.127:8554/profile1
+CAMERA_USERNAME=admin
+CAMERA_PASSWORD=admin
+RTSP_FORCE_TCP=1
+RTSP_LOW_LATENCY=1
+CAMERA_FALLBACKS_ENABLED=1
+CAMERA_HOST=192.168.1.127
+CAMERA_RTSP_PORT=8554
+CAMERA_STREAM_PATHS=profile1,profile0,live0.264,live/ch00_1,Streaming/Channels/101
+```
+
+For automatic 4-camera discovery and dashboard slots, add:
+
+```env
+CAMERA_MAX_COUNT=4
+CAMERA_GRID_SLOTS=4
+CAMERA_SUBNET=192.168.1
+CAMERA_KNOWN_HOSTS=5,16,127
+CAMERA_SCAN_SUBNET=1
+CAMERA_MAC_PREFIXES=e0:62:90
+CAMERA_PASSWORD_CANDIDATES=admin,123456
+```
+
 Common direct-ethernet camera setups use static IPs. If needed, assign a static IP to the Pi NIC and camera so they are on the same subnet.
 
 ## 4. Run the app
@@ -66,6 +94,8 @@ Tests included:
 
 - The app reconnects automatically if the camera stream drops.
 - For credentials, either include them in `CAMERA_URL` or set `CAMERA_USERNAME` and `CAMERA_PASSWORD`.
+- If `CAMERA_FALLBACKS_ENABLED=1` and `CAMERA_HOST` is set, the app will auto-try common Jovision RTSP paths when `CAMERA_URL` fails.
+- Discovery checks known static hosts, scans the configured subnet for RTSP (`8554`), and prioritizes neighbors with MAC prefix `e0:62:90`.
 - Lower `TARGET_FPS` or `JPEG_QUALITY` to reduce Pi CPU usage.
 
 ## Proven Path Log

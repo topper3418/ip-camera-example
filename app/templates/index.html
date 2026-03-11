@@ -3,14 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pi IP Camera Feed</title>
+  <title>Pi Multi-Camera Monitor</title>
   <style>
     :root {
-      --bg1: #0b132b;
-      --bg2: #1c2541;
-      --card: #f4f7fb;
-      --text: #0d1b2a;
-      --accent: #00a8e8;
+      --bg1: #101a18;
+      --bg2: #1b2a24;
+      --bg3: #29443a;
+      --panel: rgba(8, 20, 17, 0.82);
+      --line: rgba(174, 230, 203, 0.22);
+      --accent: #98f3c2;
+      --warn: #f6b756;
+      --danger: #f26d7d;
+      --text: #e7fff2;
+      --muted: #b4d9c7;
     }
 
     * {
@@ -20,86 +25,300 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: "Trebuchet MS", Verdana, sans-serif;
-      background: radial-gradient(circle at top right, #3a506b 0%, var(--bg1) 40%, var(--bg2) 100%);
-      color: #eef2f8;
-      display: grid;
-      place-items: center;
-      padding: 1rem;
+      font-family: "Gill Sans", "Trebuchet MS", sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, #3f745f 0%, transparent 35%),
+        radial-gradient(circle at 88% 4%, #3a6f79 0%, transparent 32%),
+        linear-gradient(140deg, var(--bg1), var(--bg2) 45%, var(--bg3));
+      color: var(--text);
+      padding: 1.25rem;
     }
 
-    .panel {
-      width: min(980px, 100%);
-      background: rgba(8, 16, 32, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    .board {
+      width: min(1280px, 100%);
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
       overflow: hidden;
       backdrop-filter: blur(4px);
-      animation: fade-in 450ms ease;
+      animation: fade-in 420ms ease;
     }
 
-    .panel-header {
-      padding: 0.9rem 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    .board-head {
+      padding: 0.95rem 1.05rem;
+      border-bottom: 1px solid var(--line);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
     }
 
     .title {
       margin: 0;
-      font-size: 1rem;
-      letter-spacing: 0.04em;
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
+      font-weight: 700;
     }
 
     .badge {
-      background: var(--accent);
-      color: #001a25;
+      background: rgba(152, 243, 194, 0.18);
+      color: var(--accent);
+      border: 1px solid rgba(152, 243, 194, 0.38);
       font-weight: 700;
       border-radius: 999px;
-      padding: 0.2rem 0.6rem;
+      padding: 0.2rem 0.62rem;
       font-size: 0.75rem;
     }
 
-    .feed-wrap {
-      aspect-ratio: 16 / 9;
-      background: #000;
+    .meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
     }
 
-    img {
+    .meta.warn {
+      color: var(--warn);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      padding: 0.9rem;
+    }
+
+    .tile {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(10, 25, 21, 0.78);
+    }
+
+    .tile-head {
+      padding: 0.6rem 0.72rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.87rem;
+    }
+
+    .tile-name {
+      display: flex;
+      align-items: baseline;
+      gap: 0.46rem;
+      min-width: 0;
+    }
+
+    .tile-name strong {
+      letter-spacing: 0.03em;
+    }
+
+    .host {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 260px;
+    }
+
+    .status {
+      border-radius: 999px;
+      border: 1px solid;
+      padding: 0.16rem 0.52rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status.online {
+      color: var(--accent);
+      border-color: rgba(152, 243, 194, 0.55);
+      background: rgba(152, 243, 194, 0.14);
+    }
+
+    .status.searching {
+      color: var(--warn);
+      border-color: rgba(246, 183, 86, 0.55);
+      background: rgba(246, 183, 86, 0.14);
+    }
+
+    .status.offline {
+      color: var(--danger);
+      border-color: rgba(242, 109, 125, 0.55);
+      background: rgba(242, 109, 125, 0.14);
+    }
+
+    .feed {
+      aspect-ratio: 16 / 9;
+      background: #000;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .feed img {
       display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;
     }
 
-    .footer {
-      padding: 0.7rem 1rem 1rem;
-      font-size: 0.85rem;
-      opacity: 0.85;
+    .placeholder {
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 0.75rem;
+      line-height: 1.35;
+    }
+
+    .err {
+      position: absolute;
+      left: 0.45rem;
+      right: 0.45rem;
+      bottom: 0.45rem;
+      background: rgba(8, 14, 13, 0.68);
+      border: 1px solid rgba(246, 183, 86, 0.45);
+      color: #ffd8a4;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      padding: 0.28rem 0.4rem;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .foot {
+      padding: 0.72rem 1rem 0.96rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.8rem;
     }
 
     @keyframes fade-in {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .host {
+        max-width: 180px;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="panel">
-    <header class="panel-header">
-      <h1 class="title">Raspberry Pi Camera Monitor</h1>
-      <span class="badge">LIVE</span>
+  <main class="board">
+    <header class="board-head">
+      <div class="title-row">
+        <h1 class="title">Raspberry Pi Multi-Camera Monitor</h1>
+        <span class="badge">AUTO-DISCOVERY</span>
+      </div>
+      <div class="meta" id="summary">Detecting cameras...</div>
     </header>
-    <section class="feed-wrap">
-      <img src="/video_feed" alt="IP Camera Stream" />
+    <section class="grid" id="camera-grid">
+      {% for slot in camera_slots %}
+      <article class="tile" id="tile-{{ slot.camera_id }}">
+        <header class="tile-head">
+          <div class="tile-name">
+            <strong>{{ slot.label }}</strong>
+            <span class="host" id="host-{{ slot.camera_id }}">{{ slot.host }}</span>
+          </div>
+          <span class="status {% if slot.connected %}online{% elif slot.detected %}searching{% else %}offline{% endif %}" id="status-{{ slot.camera_id }}">
+            {% if slot.connected %}Online{% elif slot.detected %}Connecting{% else %}Waiting{% endif %}
+          </span>
+        </header>
+        <div class="feed">
+          {% if slot.detected %}
+          <img id="img-{{ slot.camera_id }}" src="{{ slot.stream_path }}" alt="{{ slot.label }} Stream" loading="lazy" />
+          <div class="err" id="err-{{ slot.camera_id }}" style="display:none"></div>
+          {% else %}
+          <div class="placeholder" id="placeholder-{{ slot.camera_id }}">No camera detected for this slot.</div>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
     </section>
-    <footer class="footer">
-      Stream source is configured with <code>CAMERA_URL</code>.
+    <footer class="foot">
+      Streams auto-detect Jovision-style cameras by subnet, MAC prefix, RTSP port, and known paths.
     </footer>
   </main>
+
+  <script>
+    async function refreshCameraStatus() {
+      try {
+        const response = await fetch('/cameras', { cache: 'no-store' });
+        if (!response.ok) {
+          return;
+        }
+
+        const data = await response.json();
+        const network = data.network || {};
+        const cameras = data.cameras || [];
+        const connected = cameras.filter((camera) => camera.connected).length;
+        const detected = cameras.filter((camera) => camera.detected).length;
+
+        const summary = document.getElementById('summary');
+        const netMsg = network.message ? ` | ${network.message}` : '';
+        summary.textContent = `${connected} live / ${detected} detected / ${cameras.length} slots${netMsg}`;
+        summary.classList.toggle('warn', network.link_ready === false);
+
+        cameras.forEach((camera) => {
+          const statusEl = document.getElementById(`status-${camera.camera_id}`);
+          const hostEl = document.getElementById(`host-${camera.camera_id}`);
+          const errEl = document.getElementById(`err-${camera.camera_id}`);
+          if (hostEl && camera.host) {
+            hostEl.textContent = camera.host;
+          }
+          if (!statusEl) {
+            return;
+          }
+
+          statusEl.classList.remove('online', 'searching', 'offline');
+          if (camera.connected) {
+            statusEl.textContent = 'Online';
+            statusEl.classList.add('online');
+          } else if (camera.detected) {
+            statusEl.textContent = 'Connecting';
+            statusEl.classList.add('searching');
+          } else {
+            statusEl.textContent = 'Waiting';
+            statusEl.classList.add('offline');
+          }
+
+          if (errEl) {
+            if (camera.error) {
+              errEl.textContent = camera.error;
+              errEl.style.display = 'block';
+            } else {
+              errEl.style.display = 'none';
+            }
+          }
+        });
+      } catch (_error) {
+        // Keep the current UI state if polling fails.
+      }
+    }
+
+    refreshCameraStatus();
+    setInterval(refreshCameraStatus, 3000);
+  </script>
 </body>
 </html>
